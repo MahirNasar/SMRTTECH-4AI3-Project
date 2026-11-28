@@ -1,0 +1,7 @@
+target,metric,score,chance
+weight_z,R2,0.673,0.0
+x3p_ar_z,R2,0.931,0.0
+blk_percent_z,R2,0.866,0.0
+ast_percent_z,R2,0.879,0.0
+position,accuracy,0.68,0.238
+first_age,R2,0.181,0.0

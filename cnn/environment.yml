@@ -10,6 +10,6 @@ dependencies:
   - pytest
   - jupyterlab
   - ipympl
-  - pytorch          # from conda-forge, not pip (avoids the OpenMP clash)
+  - pytorch # from conda-forge, not pip (avoids the OpenMP clash)
   - tensorboard
   - umap-learn
