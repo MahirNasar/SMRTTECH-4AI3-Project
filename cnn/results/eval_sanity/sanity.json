@@ -1,0 +1,21 @@
+{
+  "split": "val",
+  "embeddings": "results/first_run/embeddings_baseline.csv",
+  "check1_random_emb_minus_random_baseline": [
+    -0.09551518926372088,
+    -0.23212023755385613,
+    0.04388687232990089
+  ],
+  "check2_oracle": [
+    1.4501505520262428,
+    1.354281073530521,
+    1.563867551240963
+  ],
+  "check2_random_baseline": [
+    2.853271589218333,
+    2.7091328555620344,
+    3.029570989917601
+  ],
+  "check3_test_guard_exit_code": 1,
+  "check3_test_guard_message": "Test evaluation runs once, together, with --final (roadmap M9)."
+}
