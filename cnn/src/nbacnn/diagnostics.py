@@ -1,0 +1,46 @@
+"""What did the summaries learn? UMAP map, linear probes, and neighbour tables."""
+from pathlib import Path
+import numpy as np, pandas as pd
+from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.metrics import accuracy_score, r2_score
+from .data import STAT_COLS
+
+def player_traits(data_dir="data/processed"):
+    """Career-average traits per player (minutes-weighted over qualified seasons) + primary position + first age."""
+    st = pd.concat([pd.read_csv(Path(data_dir) / "cnn" / f"cnn_stats_{s}.csv") for s in ("train", "val", "test")])
+    st = st[st.played_mask == 1]
+    w = st.mp_scaled
+    avg = st[STAT_COLS].mul(w, axis=0).groupby(st.player_id).sum().div(w.groupby(st.player_id).sum(), axis=0)
+    pos = st[["pos_PG", "pos_SG", "pos_SF", "pos_PF", "pos_C"]].mul(w, axis=0).groupby(st.player_id).sum()
+    avg["position"] = pos.idxmax(axis=1).str.replace("pos_", "")
+    avg["first_age"] = st.groupby("player_id").age.min()
+    return avg
+
+def probe(emb, traits, target):
+    """Fit a simple linear model on TRAIN embeddings, score on VAL. High score = h contains that information."""
+    cols = [c for c in emb.columns if c.startswith("e") and c[1:].isdigit()]
+    df = emb.set_index("player_id").join(traits[[target]])
+    tr, va = df[df.split == "train"], df[df.split == "val"]
+    if not pd.api.types.is_numeric_dtype(df[target]):       # categorical -> accuracy
+        m = LogisticRegression(max_iter=2000).fit(tr[cols], tr[target])
+        chance = va[target].value_counts(normalize=True).max()
+        return {"target": target, "metric": "accuracy", "score": accuracy_score(va[target], m.predict(va[cols])),
+                "chance": chance}
+    m = Ridge(alpha=1.0).fit(tr[cols], tr[target])          # numeric -> R^2 (0 = no information, 1 = perfect)
+    return {"target": target, "metric": "R2", "score": r2_score(va[target], m.predict(va[cols])), "chance": 0.0}
+
+def umap_map(emb, traits, color_by, out_path, seed=0):
+    import umap, matplotlib.pyplot as plt
+    cols = [c for c in emb.columns if c.startswith("e") and c[1:].isdigit()]
+    xy = umap.UMAP(n_neighbors=15, min_dist=0.1, metric="cosine", random_state=seed).fit_transform(emb[cols].to_numpy())
+    c = emb.player_id.map(traits[color_by])
+    fig, ax = plt.subplots(figsize=(7, 6))
+    if not pd.api.types.is_numeric_dtype(c):
+        for lab in sorted(c.dropna().unique()):
+            k = (c == lab).to_numpy(); ax.scatter(xy[k, 0], xy[k, 1], s=8, label=lab)
+        ax.legend(markerscale=2)
+    else:
+        sc = ax.scatter(xy[:, 0], xy[:, 1], c=c, s=8, cmap="viridis"); fig.colorbar(sc, label=color_by)
+    ax.set(title=f"Player summaries (UMAP), coloured by {color_by}", xticks=[], yticks=[])
+    fig.tight_layout(); fig.savefig(out_path, dpi=150); plt.close(fig)
+    return xy
