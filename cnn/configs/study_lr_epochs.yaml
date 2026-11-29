@@ -1,4 +1,4 @@
-# file: configs/study_lr_epochs.yaml  (MA-6 parametric study grid)
+# file: configs/study_lr_epochs.yaml
 base_config: configs/default.yaml
 out_dir: outputs/study
 figures_dir: results/study
