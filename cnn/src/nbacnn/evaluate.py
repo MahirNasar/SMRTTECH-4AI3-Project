@@ -16,6 +16,41 @@ def primary_position(data_dir="data/processed"):
     pos = st[POS_COLS].mul(w, axis=0).groupby(st.player_id).sum()
     return pos.idxmax(axis=1).str.replace("pos_", "").to_dict()
 
+NB_COLS = ["query_id", "rank", "neighbour_id", "similarity"]
+
+def check_neighbours(nb, player_ids, k=5):
+    """Check a neighbours table against the shared format (docs/NEIGHBOURS_FORMAT.md); raise ValueError
+    listing every problem. player_ids: all 1,207 players (player_splits.csv). Reads no BPM."""
+    problems = []
+    missing_cols = [c for c in NB_COLS if c not in nb.columns]
+    if missing_cols:
+        raise ValueError(f"missing columns {missing_cols}; expected {NB_COLS}")
+    ids = set(player_ids)
+    if set(nb.query_id) != ids:
+        problems.append(f"query_id: {len(ids - set(nb.query_id))} players missing, "
+                        f"{len(set(nb.query_id) - ids)} unknown ids (every one of the {len(ids)} players must be a query)")
+    if not set(nb.neighbour_id) <= ids:
+        problems.append(f"neighbour_id: {len(set(nb.neighbour_id) - ids)} unknown ids")
+    sizes = nb.groupby("query_id").size()
+    if (sizes != k).any():
+        problems.append(f"{int((sizes != k).sum())} queries do not have exactly {k} rows")
+    ranks = nb.groupby("query_id")["rank"].apply(lambda r: sorted(r.tolist()) == list(range(1, k + 1)))
+    if not ranks.all():
+        problems.append(f"{int((~ranks).sum())} queries do not have ranks 1..{k}")
+    if (nb.query_id == nb.neighbour_id).any():
+        problems.append(f"{int((nb.query_id == nb.neighbour_id).sum())} rows return the player as his own neighbour")
+    if nb.duplicated(["query_id", "neighbour_id"]).any():
+        problems.append(f"{int(nb.duplicated(['query_id', 'neighbour_id']).sum())} repeated (query, neighbour) pairs")
+    if not pd.api.types.is_numeric_dtype(nb.similarity) or nb.similarity.isna().any():
+        problems.append("similarity must be numeric with no missing values")
+    else:
+        rising = nb.sort_values(["query_id", "rank"]).groupby("query_id").similarity.apply(
+            lambda s: bool((s.diff().dropna() > 1e-9).any()))
+        if rising.any():
+            problems.append(f"{int(rising.sum())} queries have similarity increasing with rank")
+    if problems:
+        raise ValueError("neighbours file does not match the shared format:\n  - " + "\n  - ".join(problems))
+
 def pair_gap(bpm, a, b):
     """Mean |BPM_a - BPM_b| over ages both players had a qualified season; None if no shared ages."""
     shared = bpm[a].keys() & bpm[b].keys()
