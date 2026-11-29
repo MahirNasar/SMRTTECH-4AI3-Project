@@ -59,6 +59,10 @@ def build_neighbours(df, features, metric=METRIC, k=K):
     return pd.DataFrame(rows, columns=["query_id", "rank", "neighbour_id", "similarity"])
 
 neighbours = build_neighbours(players, FEATURES)
+# Shared format for the BPM hidden-clue evaluation (cnn/docs/NEIGHBOURS_FORMAT.md): query_id, rank, neighbour_id, similarity.
+# The repo expects it at knn/results/neighbours.csv; on Colab, download it from results/ and commit it there.
+neighbours.to_csv("results/neighbours.csv", index=False)
+print(f"saved results/neighbours.csv: {neighbours.query_id.nunique()} players x {K} neighbours")
 neighbours.head()
 
 """## 3. Visuals
