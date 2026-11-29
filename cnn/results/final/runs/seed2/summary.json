@@ -1,0 +1,20 @@
+{
+  "best_epoch": 222,
+  "best_val_loss_norm": 0.3001900905160907,
+  "best_ckpt_epoch": 222,
+  "best_ckpt_val_loss_norm": 0.3001900905160907,
+  "converged_epoch": 139,
+  "target_epoch": 90,
+  "alarms": [],
+  "final": {
+    "epoch": 400,
+    "lr": 0.0,
+    "train_loss_norm": 0.25883640355011134,
+    "val_loss_norm": 0.30105096987079905,
+    "val_top1": 0.6961326003074646,
+    "val_top5": 0.8839778900146484,
+    "train_top1": 0.8508287072181702,
+    "seconds": 81.422776222229
+  },
+  "device": "mps"
+}
