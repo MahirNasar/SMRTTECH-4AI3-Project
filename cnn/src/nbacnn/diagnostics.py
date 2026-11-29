@@ -16,6 +16,20 @@ def player_traits(data_dir="data/processed"):
     avg["first_age"] = st.groupby("player_id").age.min()
     return avg
 
+ZONE_COLS = [f"zone_{kind}_{z}" for kind in ("share", "eff") for z in ("ra", "paint", "mid", "corner3", "atb3")]
+BASE_TARGETS = ["weight_z", "x3p_ar_z", "blk_percent_z", "ast_percent_z", "position", "first_age"]
+
+def zone_traits(data_dir="data/processed"):
+    """Career shot-zone profile per player (share of attempts and efficiency in 5 zones), from the shared
+    processed data. Descriptive only (no BPM): used to test whether h carries shot-chart information."""
+    frames = [pd.read_csv(Path(data_dir) / "knn" / f"knn_{s}.csv", usecols=["player_id"] + ZONE_COLS)
+              for s in ("train", "val", "test")]
+    return pd.concat(frames).set_index("player_id")
+
+def probe_table(emb, traits, targets):
+    """One probe per target -> DataFrame (target, metric, score, chance)."""
+    return pd.DataFrame([probe(emb, traits, t) for t in targets])
+
 def probe(emb, traits, target):
     """Fit a simple linear model on TRAIN embeddings, score on VAL. High score = h contains that information."""
     cols = [c for c in emb.columns if c.startswith("e") and c[1:].isdigit()]
