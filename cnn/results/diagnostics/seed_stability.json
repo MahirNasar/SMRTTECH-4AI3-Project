@@ -1,0 +1,24 @@
+{
+  "seeds": 5,
+  "players": 1207,
+  "k": 5,
+  "mean_overlap_of_5": 2.041,
+  "chance_overlap_of_5": 0.021,
+  "share_identical_lists_per_pair": 0.005,
+  "share_players_overlap_ge_3": 0.093,
+  "share_players_overlap_le_1": 0.064,
+  "top5_found_in_other_seed_top20": 0.756,
+  "mean_consensus_neighbours_majority_of_seeds": 3.22,
+  "similarity_correlation_between_seeds": [
+    0.788,
+    0.908
+  ],
+  "overlap_spearman_with_career_length": 0.123,
+  "cnn_seed_vs_knn_overlap_of_5": [
+    0.866,
+    0.884,
+    0.904,
+    0.94,
+    0.925
+  ]
+}

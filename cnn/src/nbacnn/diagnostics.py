@@ -43,6 +43,53 @@ def probe(emb, traits, target):
     m = Ridge(alpha=1.0).fit(tr[cols], tr[target])          # numeric -> R^2 (0 = no information, 1 = perfect)
     return {"target": target, "metric": "R2", "score": r2_score(va[target], m.predict(va[cols])), "chance": 0.0}
 
+def _unit(emb, ids):
+    """Embedding rows in the order of ids, L2-normalized (numpy)."""
+    cols = [c for c in emb.columns if c.startswith("e") and c[1:].isdigit()]
+    E = emb.set_index("player_id").loc[ids, cols].to_numpy(np.float64)
+    return E / np.linalg.norm(E, axis=1, keepdims=True)
+
+def top_k_index(E, k):
+    """(P, k) indices of each row's k most cosine-similar other rows, best first (E unit-length)."""
+    S = E @ E.T
+    np.fill_diagonal(S, -np.inf)
+    idx = np.argpartition(-S, k, axis=1)[:, :k]
+    order = np.argsort(-np.take_along_axis(S, idx, 1), axis=1)
+    return np.take_along_axis(idx, order, 1)
+
+def seed_stability(embs, k=5, loose=20):
+    """How much do models trained with different seeds agree on each player's top-k?
+    embs: list of embedding DataFrames (same players). Returns (per_player, per_pair) DataFrames:
+      overlap      mean |top-k(a) ∩ top-k(b)| over seed pairs (k = identical lists; chance ≈ k²/(P-1))
+      in_top_loose mean fraction of seed a's top-k found in seed b's top-`loose` (rank shuffles vs real changes)
+      consensus    number of players in the top-k of a majority of seeds
+      sim_corr     (per pair) Pearson correlation of all pairwise cosine similarities between the two seeds"""
+    ids = list(embs[0].player_id)
+    Es = [_unit(e, ids) for e in embs]
+    tops = [top_k_index(E, k) for E in Es]
+    wide = [top_k_index(E, loose) for E in Es]
+    P, n = len(ids), len(embs)
+    sets = [[set(t[i]) for i in range(P)] for t in tops]
+    wsets = [[set(w[i]) for i in range(P)] for w in wide]
+    pairs = [(a, b) for a in range(n) for b in range(n) if a < b]
+    ov = np.array([[len(sets[a][i] & sets[b][i]) for i in range(P)] for a, b in pairs])          # (pairs, P)
+    loose_hit = np.array([[len(sets[a][i] & wsets[b][i]) / k for i in range(P)]
+                          for a in range(n) for b in range(n) if a != b])
+    counts = [np.bincount(np.concatenate([t[i] for t in tops]), minlength=P) for i in range(P)]
+    consensus = np.array([(c > n / 2).sum() for c in counts])
+    off = ~np.eye(P, dtype=bool)
+    sims = [(E @ E.T)[off] for E in Es]
+    per_pair = pd.DataFrame([dict(seed_a=a, seed_b=b, overlap=ov[j].mean(), identical_lists=(ov[j] == k).mean(),
+                                  sim_corr=np.corrcoef(sims[a], sims[b])[0, 1]) for j, (a, b) in enumerate(pairs)])
+    per_player = pd.DataFrame({"player_id": ids, "overlap": ov.mean(0), "in_top_loose": loose_hit.mean(0),
+                               "consensus": consensus})
+    return per_player, per_pair
+
+def table_overlap(nb_a, nb_b):
+    """Mean number of shared neighbours per query between two neighbours tables (e.g. CNN vs KNN)."""
+    a, b = nb_a.groupby("query_id").neighbour_id.apply(set), nb_b.groupby("query_id").neighbour_id.apply(set)
+    return float(np.mean([len(a[q] & b[q]) for q in a.index]))
+
 def umap_map(emb, traits, color_by, out_path, seed=0):
     import umap, matplotlib.pyplot as plt
     cols = [c for c in emb.columns if c.startswith("e") and c[1:].isdigit()]

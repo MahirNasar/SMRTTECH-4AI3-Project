@@ -20,3 +20,12 @@ def test_probe_recovers_a_linear_trait_and_not_noise():
 def test_zone_traits_cover_every_player():
     z = zone_traits("../data/processed")
     assert z.shape == (1207, len(ZONE_COLS)) and z.index.is_unique and not z.isna().any().any()
+
+def test_seed_stability_identical_vs_independent_embeddings():
+    from nbacnn.diagnostics import seed_stability
+    emb, _ = fake_emb(150, 50)
+    same, pairs = seed_stability([emb, emb.sample(frac=1, random_state=1)], k=5, loose=10)   # same model, rows shuffled
+    assert (same.overlap == 5).all() and (same.consensus == 5).all() and pairs.sim_corr.iloc[0] > 0.999
+    other, _ = fake_emb(150, 50, seed=7)
+    diff, pairs = seed_stability([emb, other], k=5, loose=10)
+    assert diff.overlap.mean() < 0.5 and abs(pairs.sim_corr.iloc[0]) < 0.1     # chance = 25/199 = 0.13

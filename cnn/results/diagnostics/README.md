@@ -105,7 +105,51 @@ the season-by-season stats. The default's random chart dropout keeps the chart a
 
 **4. First age stays low (0.17–0.20) in every setup**: no model organises players by when their career started.
 
-## Still to do (after M8)
+## Seed stability (final models, M8)
 
-- Rerun the probes, UMAP maps and neighbour tables on the 5 final seeds (`results/final/`).
-- Seed stability: how many of each player's top-5 are shared across the 5 final seeds.
+`python scripts/seed_stability.py` → `seed_stability.json` (headline numbers), `seed_stability_players.csv` (every player),
+`seed_stability_pairs.csv` (every seed pair), `seed_stability_by_career.csv`, `seed_stability.png`.
+The 5 final models (`results/final/`, identical except for the seed), all 1,207 players. Embeddings and neighbour files only; no BPM.
+
+| Measure | Value |
+|---|---|
+| Shared top-5 neighbours between two seeds (mean over players and the 10 seed pairs) | **2.04 of 5** (chance 0.02) |
+| Seed pairs giving the identical top-5 list | 0.5% of players |
+| Players sharing ≥ 3 of 5 on average / ≤ 1 of 5 | 9% / 6% |
+| One seed's top-5 found in another seed's **top-20** | **76%** |
+| Neighbours that a majority of seeds (3+ of 5) put in the top-5 | **3.2 per player** |
+| Correlation of all pairwise similarities between two seeds | 0.79–0.91 |
+| Shared top-5 by career length (2–3 seasons → 13+ seasons) | 1.97 → 2.20 |
+| For context: one CNN seed's top-5 vs the KNN's top-5 | 0.87–0.94 of 5 |
+
+**Reading.** The exact top-5 list depends substantially on the seed: two models trained the same way agree on about
+2 of 5 neighbours. That's about 100 times chance, and the disagreement is mostly reshuffling among close candidates
+rather than different answers. Three-quarters of one seed's top-5 sit in another seed's top-20 (out of 1,206 candidates),
+the overall similarity structure correlates at 0.79–0.91, and about 3 neighbours per player are agreed by a majority of
+seeds. Longer careers are slightly more stable. Each seed's lists are still much closer to the other seeds than to KNN's
+(2.0 vs 0.9 shared).
+
+Majority neighbours (in the top-5 of at least 3 of the 5 seeds; train/validation players only):
+
+| Player | Shared top-5 between seeds | Neighbours in 3+ of 5 seeds |
+|---|---|---|
+| Stephen Curry | 3.3 | Kyrie Irving 5/5, Damian Lillard 5/5, Ray Allen 5/5 |
+| Tim Duncan | 3.4 | Anthony Davis 5/5, Pau Gasol 5/5, Elton Brand 5/5, Evan Mobley 3/5 |
+| LeBron James | 3.0 | Luka Dončić 5/5, Tracy McGrady 5/5, Russell Westbrook 4/5, Dwyane Wade 3/5 |
+| Dwight Howard | 2.7 | Rudy Gobert 5/5, Jarrett Allen 5/5, DeAndre Jordan 3/5, Jamaal Magloire 3/5 |
+| Paul Pierce | 2.4 | Jayson Tatum 5/5, Paul George 4/5, James Harden 3/5, Kobe Bryant 3/5 |
+| Steve Nash | 2.3 | José Calderón 5/5, Deron Williams 4/5, Greivis Vásquez 3/5, J.J. Barea 3/5 |
+| Dirk Nowitzki | 2.2 | Kevin Durant 5/5, Lauri Markkanen 4/5 |
+| Kawhi Leonard | 2.2 | Tracy McGrady 5/5, Rudy Gay 4/5 |
+| Nikola Jokić | 2.1 | Luka Dončić 4/5, Domantas Sabonis 4/5, LeBron James 3/5, Russell Westbrook 3/5 |
+| Ben Wallace | 0.9 | Kwame Brown 3/5, Anderson Varejão 3/5 (18 different players across the 5 seeds) |
+
+**Consequence for M9.** Any single seed's top-5 is one draw from a fairly wide neighbourhood, so M9 has to report the
+CNN as mean ± std over the 5 seeds (as planned), and single-seed examples in the report should be labelled as such.
+An ensemble (averaging the 5 seeds' summaries before searching) would give one more stable list. Whether to use one
+must be decided **before** M9, and not by looking at BPM.
+
+## Still to do
+
+- Rerun the probes, UMAP maps and neighbour tables on the final seeds (they currently use the M4 checkpoint and the
+  ablation models).
