@@ -1,0 +1,18 @@
+{
+  "seeds": [
+    "embeddings_seed0.csv",
+    "embeddings_seed1.csv",
+    "embeddings_seed2.csv",
+    "embeddings_seed3.csv",
+    "embeddings_seed4.csv"
+  ],
+  "players": 1207,
+  "val_two_halves_top1_ensemble": 0.7403,
+  "val_two_halves_top1_per_seed": [
+    0.7238,
+    0.7459,
+    0.6961,
+    0.7238,
+    0.7072
+  ]
+}

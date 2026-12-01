@@ -37,6 +37,25 @@ for s in 0 1 2 3 4; do python scripts/export_embeddings.py --checkpoint results/
 | `embeddings_seed{s}.csv` | 1,207 × 34: `player_id, split, e0 … e31` (halves method). |
 | `neighbours_seed{s}.csv` | Top-5 for all 1,207 players in the shared format (`docs/NEIGHBOURS_FORMAT.md`); each passes `scripts/evaluate.py --check_only`. |
 
-## Next
-- VI-6 on these models: seed stability (shared top-5 across the 5 seeds), and probes / UMAP / neighbour tables rerun.
-- M9: score `neighbours_seed{0..4}.csv` and `../knn/results/neighbours.csv` on the **test** split, once, with `--final`.
+## Ensemble (decided 2026-11-30, before any test-set evaluation)
+Seed stability (`results/diagnostics/README.md`) showed that two seeds share only about 2 of each player's 5 neighbours,
+so an ensemble is added as **one extra row**. Each player's summary is the renormalized mean of the 5 seeds' unit-length
+summaries (`python scripts/make_ensemble.py`, `src/nbacnn/embed.py: ensemble`).
+
+| File | What it is |
+|---|---|
+| `embeddings_ensemble.csv` | 1,207 × 34 ensemble summaries |
+| `neighbours_ensemble.csv` | Top-5 from the ensemble, shared format (passes `--check_only`) |
+| `ensemble.json` | For reference only: ensemble validation two-halves top-1 **0.740** (per-seed mean 0.719) |
+
+The ensemble was decided on stability grounds and was not tuned. No BPM has been used for anything.
+
+## M9 evaluation plan (fixed before the test split is scored)
+Run once, on the **test** split, with `--final`:
+1. **Main CNN result:** each of `neighbours_seed{0..4}.csv` scored separately, reported as **mean ± std over the 5 seeds**.
+2. **Extra row:** `neighbours_ensemble.csv`.
+3. **KNN:** `../knn/results/neighbours.csv`.
+4. **Baselines:** random and same-position (the evaluator's built-in baselines, 20 draws each).
+5. **Paired comparisons** on the same test players with bootstrap 95% CIs: CNN − KNN (per seed, and summarised over seeds), ensemble − KNN, each model − random, each model − same-position.
+
+Nothing is changed after the test scores are seen.

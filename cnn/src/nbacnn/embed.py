@@ -35,6 +35,19 @@ def embed_all(model, splits, views_cfg=None, method="halves"):
         frames.append(df)
     return pd.concat(frames, ignore_index=True)
 
+def ensemble(embs):
+    """Average several models' unit-length summaries per player and renormalize (e.g. the 5 final seeds).
+    embs: embedding DataFrames with the same players (any row order). Returns one DataFrame in embs[0]'s order."""
+    cols = [c for c in embs[0].columns if c.startswith("e") and c[1:].isdigit()]
+    ids = embs[0].player_id
+    stack = torch.stack([F.normalize(torch.tensor(e.set_index("player_id").loc[ids, cols].to_numpy(), dtype=torch.float64), dim=1)
+                         for e in embs])
+    h = F.normalize(stack.mean(0), dim=1)
+    out = pd.DataFrame(h.numpy(), columns=cols)
+    out.insert(0, "split", embs[0].split.to_numpy())
+    out.insert(0, "player_id", ids.to_numpy())
+    return out
+
 def top_k(emb, query_ids, k=5):
     """k nearest players by cosine similarity, searching ALL players except the query himself."""
     cols = [c for c in emb.columns if c.startswith("e") and c[1:].isdigit()]
