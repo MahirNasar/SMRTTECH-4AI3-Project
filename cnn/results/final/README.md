@@ -59,3 +59,17 @@ Run once, on the **test** split, with `--final`:
 5. **Paired comparisons** on the same test players with bootstrap 95% CIs: CNN − KNN (per seed, and summarised over seeds), ensemble − KNN, each model − random, each model − same-position.
 
 Nothing is changed after the test scores are seen.
+
+**Exact definitions** (`src/nbacnn/evaluate.py: final_evaluation`, committed before the run):
+- Score per test player = mean |BPM difference| to their 5 neighbours at the ages both played (lower is better);
+  model score = mean over test players, with a bootstrap 95% CI (2,000 resamples of players).
+- Main CNN result = mean ± std (n − 1) of the 5 per-seed scores.
+- CNN − KNN "summarised over seeds" is reported two ways: (a) the mean ± std of the 5 per-seed paired differences,
+  plus how many seeds' CIs lie entirely below or above 0; (b) `cnn_seed_mean − knn`, where `cnn_seed_mean` is each
+  test player's score averaged over the 5 seeds, with a paired bootstrap CI.
+- Every input file is format-checked against all 1,207 players **before** any BPM is read.
+
+**Command (run once):** `python scripts/final_evaluation.py --final` → `test_eval/test_results.json` (all numbers,
+plus provenance: commit and SHA-256 of every input file), `test_eval/test_per_query.csv`, `test_eval/test_scores.png`.
+The script refuses to run without `--final` and refuses to run again once `test_results.json` exists.
+`--plot_only` redraws the figure from the saved results without re-scoring.
