@@ -1,66 +1,81 @@
 # Diagnostics (VI-6)
 
 What the 32-number player summaries `h` learned, and whether the model avoided the shortcuts.
-Produced by `notebooks/05_diagnostics.ipynb`.
-
-**Embeddings used:** `results/first_run/embeddings_baseline.csv` (the M4 integration run, default
-config). Rerun on the final M8 seeds before the report.
+**Models:** the 5 final seeds and their ensemble (`results/final/`, M8: lr 3e-4, 400 epochs, all shortcut controls).
+Probes and UMAP maps: `python scripts/final_diagnostics.py`. Seed stability: `python scripts/seed_stability.py`.
+The earlier versions made from the M4 checkpoint (with `notebooks/05_diagnostics.ipynb`) are kept in `m4_baseline/` for comparison.
 
 ## Files
 
-| File                      | What it is                                                   |
-| ------------------------- | ------------------------------------------------------------ |
-| `probes.csv`              | Linear probes: fit on train embeddings, scored on validation |
-| `umap_position.png`       | UMAP map of all 1,207 players, coloured by primary position  |
-| `umap_x3p_ar_z.png`       | Same map, coloured by career 3-point attempt rate            |
-| `umap_first_age.png`      | Same map, coloured by age of first qualified season          |
-| `neighbours_examples.csv` | Top-5 neighbours for 12 well-known train/val players         |
+| File | What it is |
+| --- | --- |
+| `probes_final.csv` | Linear probes on the final models: mean ± std over the 5 seeds, the ensemble, and the M4 checkpoint |
+| `probes_final_runs.csv` | The same probes for every seed and the ensemble |
+| `umap_position.png` | UMAP map of all 1,207 players (final ensemble), coloured by primary position |
+| `umap_x3p_ar_z.png` | Same map, coloured by career 3-point attempt rate |
+| `umap_first_age.png` | Same map, coloured by age of first qualified season |
+| `seed_stability*` | Seed stability of the final top-5 lists (section below) |
+| `probes_ablations*.csv` | Probes for the shortcut-ablation models (section below) |
+| `m4_baseline/` | Probes, UMAP maps and 12-player neighbour table from the M4 checkpoint |
 
-## Linear probes
+## Linear probes (final models)
 
-A linear model is fitted from the 32 numbers to a known trait on train players and scored on
-validation players. A high score means the trait is clearly present in the summary.
+A linear model is fitted from the 32 numbers to a known trait on train players and scored on validation players.
+A high score means the trait is clearly present in the summary. No BPM is used.
 
-| Trait                | Metric   | Score              | Prototype |
-| -------------------- | -------- | ------------------ | --------- |
-| 3-point attempt rate | R²       | 0.93               | 0.89      |
-| Assist %             | R²       | 0.88               | 0.87      |
-| Block %              | R²       | 0.87               | 0.85      |
-| Weight               | R²       | 0.67               | 0.60      |
-| Position             | accuracy | 0.68 (chance 0.24) | 0.66      |
-| First age            | R²       | 0.18               | 0.16      |
+| Trait | Metric | Final, 5 seeds (mean ± std) | Final ensemble | M4 checkpoint | Prototype |
+| --- | --- | --- | --- | --- | --- |
+| 3-point attempt rate | R² | 0.92 ± 0.02 | 0.95 | 0.93 | 0.89 |
+| Assist % | R² | 0.90 ± 0.01 | 0.89 | 0.88 | 0.87 |
+| Block % | R² | 0.85 ± 0.05 | 0.90 | 0.87 | 0.85 |
+| Weight | R² | 0.68 ± 0.01 | 0.70 | 0.67 | 0.60 |
+| Position | accuracy (chance 0.24) | 0.67 ± 0.01 | 0.69 | 0.68 | 0.66 |
+| First age | R² | 0.19 ± 0.01 | 0.21 | 0.18 | 0.16 |
+| Rim share | R² | 0.85 ± 0.01 | 0.85 | | |
+| Mid-range share | R² | 0.54 ± 0.05 | 0.58 | | |
+| Above-the-break 3 share | R² | 0.88 ± 0.01 | 0.91 | | |
+| Mid-range efficiency | R² | 0.40 ± 0.02 | 0.43 | | |
 
-**Reading:** style traits (shooting, passing, rim protection) are recovered almost perfectly, so the
-summary knows how a player plays. Weight sits in the middle, which is expected because size relates
-to role, but it doesn't dominate. If the model had taken the weight shortcut, weight R² would be
-near 1.0 and the style traits low. First age is low, so the summary isn't encoding when a career started.
+(All 16 targets, including the other shot-zone shares and efficiencies: `probes_final.csv`.)
 
-## UMAP maps
+**Reading:** style traits (shooting, passing, rim protection) are recovered almost perfectly, so the summary knows how
+a player plays, and the shot-zone profile is clearly present too. Weight sits in the middle, as expected because size
+relates to role, but it doesn't dominate: if the model had taken the weight shortcut, weight R² would be near 1.0
+and the style traits low (that is what the `no_controls` ablation looks like, below). First age stays low, so the
+summary isn't organised by when a career started. The final models are on a par with the single M4 checkpoint (every
+difference is within the seed spread) and match or beat the prototype on every style trait. The ensemble scores at least
+as high as the seed average on 12 of the 16 traits (the exceptions are three zone efficiencies and assists).
 
-- **Position:** point guards sit at one end of the map and centres at the other, with wings in between.
-  The summary orders players along a guard-to-big axis without ever being told positions.
-- **3PA rate:** a smooth gradient that mostly follows the guard-to-big axis: low 3-point rates in the centre/power-forward lobe,
-  high ones on the guard/wing side. It is not just position, though: within the wings, a band of high-volume shooters
-  sits apart from slashing wings, and the point-guard lobe has high-rate shooters on its outer edge and low-rate
-  playmakers further in. The summary separates shooting style within a position.
+## UMAP maps (final ensemble)
+
+The maps use the ensemble summaries, the most stable single picture of the final model (one seed's map is one draw;
+see Seed stability below).
+
+- **Position:** a clean guard-to-big ordering. Centres and power forwards share one lobe, wings (SF, then SG) run
+  along the arch in the middle, and point guards form their own island at the other end. The summary orders players
+  by role without ever being told positions as a target.
+- **3PA rate:** low in the centre/power-forward lobe and high at the top of the wing arch and the top of the
+  point-guard island. Within both the wings and the point guards there is a clear top-to-bottom gradient from
+  high-volume shooters to players who rarely shoot threes, so the summary separates shooting style within a position.
 - **First age:** mixed throughout, with no clusters or gradient; the few late debuts (age 28+) are scattered across
-  every region. This is what we want: the summary isn't organised by when a career started (probe R² 0.18),
-  so the season z-scoring and masked pooling are doing their job.
+  every region. The summary isn't organised by when a career started (probe R² 0.19), so the season z-scoring and
+  masked pooling are doing their job.
 
 Distances between far-apart clusters in a UMAP plot aren't meaningful; only local structure is.
 
 ## Neighbour tables
 
-Top-5 matches by cosine similarity, searching all 1,207 players. Query players are train or
-validation only; test players aren't studied before M9 (they can still appear as neighbours).
-Examples:
+For the final models, the table under **Seed stability** (below) lists the neighbours that most of the 5 seeds agree on
+for 10 well-known train/validation players. The earlier single-checkpoint table (M4) is in `m4_baseline/neighbours_examples.csv`,
+for example:
 
 - **Paul Pierce** → Paul George, Jayson Tatum, Kobe Bryant, Kevin Durant, Tracy McGrady
 - **Dwight Howard** → Rudy Gobert, DeAndre Jordan, Tyson Chandler, Evan Mobley, Anthony Randolph
 - **Ben Wallace** → Nic Claxton, Kwame Brown, Willie Cauley-Stein, Precious Achiuwa, Lou Amundson
 - **Steve Nash** → Mo Williams, José Calderón, Greivis Vásquez, Deron Williams, Jameer Nelson
 
-These are an eye test, not an evaluation; the BPM hidden-clue test (VI-5) is the actual score.
+Test players aren't used as query players before M9 (they can still appear as neighbours). These are an eye test, not
+an evaluation; the BPM hidden-clue test is the actual score.
 
 ## Ablation probes: what each training setup put into the summary
 
@@ -149,7 +164,5 @@ CNN as mean ± std over the 5 seeds (as planned), and single-seed examples in th
 An ensemble (averaging the 5 seeds' summaries before searching) would give one more stable list. Whether to use one
 must be decided **before** M9, and not by looking at BPM.
 
-## Still to do
-
-- Rerun the probes, UMAP maps and neighbour tables on the final seeds (they currently use the M4 checkpoint and the
-  ablation models).
+## Status
+Complete for the final models (probes, UMAP maps, seed stability, majority-neighbour tables). Nothing left before M9.

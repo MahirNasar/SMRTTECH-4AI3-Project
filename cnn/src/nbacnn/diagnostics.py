@@ -90,7 +90,7 @@ def table_overlap(nb_a, nb_b):
     a, b = nb_a.groupby("query_id").neighbour_id.apply(set), nb_b.groupby("query_id").neighbour_id.apply(set)
     return float(np.mean([len(a[q] & b[q]) for q in a.index]))
 
-def umap_map(emb, traits, color_by, out_path, seed=0):
+def umap_map(emb, traits, color_by, out_path, seed=0, label=""):
     import umap, matplotlib.pyplot as plt
     cols = [c for c in emb.columns if c.startswith("e") and c[1:].isdigit()]
     xy = umap.UMAP(n_neighbors=15, min_dist=0.1, metric="cosine", random_state=seed).fit_transform(emb[cols].to_numpy())
@@ -102,6 +102,7 @@ def umap_map(emb, traits, color_by, out_path, seed=0):
         ax.legend(markerscale=2)
     else:
         sc = ax.scatter(xy[:, 0], xy[:, 1], c=c, s=8, cmap="viridis"); fig.colorbar(sc, label=color_by)
-    ax.set(title=f"Player summaries (UMAP), coloured by {color_by}", xticks=[], yticks=[])
+    title = f"Player summaries{label} (UMAP)\ncoloured by {color_by}" if label else f"Player summaries (UMAP), coloured by {color_by}"
+    ax.set(title=title, xticks=[], yticks=[])
     fig.tight_layout(); fig.savefig(out_path, dpi=150); plt.close(fig)
     return xy
