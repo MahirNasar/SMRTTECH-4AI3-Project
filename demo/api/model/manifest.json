@@ -1,0 +1,74 @@
+{
+  "created": "2026-12-01T12:01:03",
+  "git_commit": "99b521226cf9ca996cc1d5adc4f3f4473310fb1d",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "weights_per_seed": 16496,
+  "model": {
+    "dropout": 0.2,
+    "emb": 32,
+    "in_ch": 23
+  },
+  "views": {
+    "chart_drop": 0.5,
+    "chart_mode": "drop_one",
+    "chart_noise": 0.5,
+    "pos_drop": 0.5,
+    "season_drop": 0.2,
+    "split_mode": "odd_even",
+    "weight_drop": 0.5,
+    "weight_noise": 0.5
+  },
+  "embed_method": "halves",
+  "sources_sha256": {
+    "last_seed0.pt": "50b03b7dbfa535ccdc8653b3dbbf026b0a8193ac3dd7ea1051ace9149daada2f",
+    "last_seed1.pt": "b907a3d5701f6dcd162495c392015ec473e4383cd7ba2d9e7f86954daf12b733",
+    "last_seed2.pt": "5c17dc4bb25bd3c2d0078fe61d86b5e318df9156dc389bffae16f2c4198fde99",
+    "last_seed3.pt": "99a49cf6e2e9f710b07b9066d6522f95723f9440124f6ac63a41ecde0a6d77e3",
+    "last_seed4.pt": "d033506fb0cfce3f96843ff307a2dcb1fd1707710153e78989a9aa661ada909e"
+  },
+  "files_sha256": {
+    "cnn_frozen.npz": "c2e2b52c3d1eea909dfb4e6b97e271526a37ee3e080e1251ccc9953da47fb395"
+  },
+  "checks": {
+    "seed0": {
+      "max_abs_diff_vs_torch": 2.384185791015625e-07,
+      "max_abs_diff_vs_committed_embeddings": 2.385916519076492e-07,
+      "same_top5_players_as_committed": 1.0,
+      "same_top5_order_as_committed": 1.0
+    },
+    "seed1": {
+      "max_abs_diff_vs_torch": 2.384185791015625e-07,
+      "max_abs_diff_vs_committed_embeddings": 2.3872113799616734e-07,
+      "same_top5_players_as_committed": 1.0,
+      "same_top5_order_as_committed": 1.0
+    },
+    "seed2": {
+      "max_abs_diff_vs_torch": 2.1606683731079102e-07,
+      "max_abs_diff_vs_committed_embeddings": 2.175796699477317e-07,
+      "same_top5_players_as_committed": 1.0,
+      "same_top5_order_as_committed": 1.0
+    },
+    "seed3": {
+      "max_abs_diff_vs_torch": 1.9371509552001953e-07,
+      "max_abs_diff_vs_committed_embeddings": 1.986188888636331e-07,
+      "same_top5_players_as_committed": 1.0,
+      "same_top5_order_as_committed": 0.9983429991714996
+    },
+    "seed4": {
+      "max_abs_diff_vs_torch": 1.7881393432617188e-07,
+      "max_abs_diff_vs_committed_embeddings": 1.8180297850500793e-07,
+      "same_top5_players_as_committed": 1.0,
+      "same_top5_order_as_committed": 1.0
+    },
+    "ensemble": {
+      "same_top5_players_as_committed": 1.0,
+      "same_top5_order_as_committed": 1.0
+    }
+  }
+}
