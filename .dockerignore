@@ -1,0 +1,9 @@
+# The API image is built from the repo root: send only what demo/api/Dockerfile copies.
+*
+!demo/api/requirements.txt
+!demo/api/app
+!demo/api/model
+!cnn/src/nbacnn/__init__.py
+!cnn/src/nbacnn/schema.py
+!cnn/src/nbacnn/frozen.py
+**/__pycache__
