@@ -9,4 +9,4 @@ __pycache__/
 # training outputs (large / machine-specific)
 cnn/outputs/
 *.pt
-!cnn/results/final/*.pt
+!cnn/results/final/*.pt.pytest_cache/
