@@ -13,4 +13,8 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
+  server: {
+    // local development: forward API calls to the model server (uvicorn on :8000)
+    proxy: { '/api': 'http://localhost:8000' },
+  },
 });

@@ -1,15 +1,61 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SearchBar } from "@/components/SearchBar";
-import { PlayerDetail } from "@/components/PlayerDetail";
-import { players } from "@/data/players";
-import { formatHeight } from "@/utils/playerUtils";
-import type { Player } from "@/types";
+import { Comparison } from "@/components/Comparison";
+import { AboutModels } from "@/components/AboutModels";
+import { fetchAbout, fetchComparison, fetchPlayers } from "@/api";
+import type { About, CnnModel, Comparison as ComparisonData, PlayerCard } from "@/types";
+
+const SUGGESTED = ["piercpa01", "curryst01", "duncati01", "howardw01", "jamesle01", "jokicni01"];
+
+function readHash(): { id: string | null; cnn: CnnModel } {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const cnn = (params.get("cnn") as CnnModel) || "ensemble";
+  return { id: params.get("player"), cnn };
+}
 
 function App() {
-  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
-  const [browsePlayer, setBrowsePlayer] = useState<Player | null>(null);
+  const [players, setPlayers] = useState<PlayerCard[]>([]);
+  const [about, setAbout] = useState<About | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => readHash().id);
+  const [cnnModel, setCnnModel] = useState<CnnModel>(() => readHash().cnn);
+  const [data, setData] = useState<ComparisonData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const displayPlayer = browsePlayer ?? selectedPlayer;
+  useEffect(() => {
+    Promise.all([fetchPlayers(), fetchAbout()])
+      .then(([p, a]) => {
+        setPlayers(p);
+        setAbout(a);
+      })
+      .catch((e: Error) => setError(`Can't reach the model server (${e.message}). Is the API running?`));
+  }, []);
+
+  useEffect(() => {
+    if (!selected) return;
+    window.location.hash = `player=${selected}&cnn=${cnnModel}`;
+    let cancelled = false;
+    setLoading(true);
+    fetchComparison(selected, cnnModel)
+      .then((d) => {
+        if (!cancelled) {
+          setData(d);
+          setError(null);
+        }
+      })
+      .catch((e: Error) => !cancelled && setError(e.message))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [selected, cnnModel]);
+
+  const select = useCallback((id: string) => {
+    setSelected(id);
+    document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
+  const byId = new Map(players.map((p) => [p.id, p]));
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
@@ -18,10 +64,7 @@ function App() {
 
       <div
         className="relative z-10 bg-[url('/court-background.svg')] bg-[length:170%_170%] bg-[center_top] bg-no-repeat sm:bg-[length:125%_150%]"
-        style={{
-          backgroundColor: "#020617",
-          backgroundBlendMode: "soft-light",
-        }}
+        style={{ backgroundColor: "#020617", backgroundBlendMode: "soft-light" }}
       >
         <header className="border-b border-slate-800/80 backdrop-blur-sm bg-slate-950/60 sticky top-0 z-30">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4 flex items-center justify-between">
@@ -34,110 +77,63 @@ function App() {
               </div>
               <div>
                 <h1 className="font-display text-xl font-bold tracking-tight">DoppelPläyer</h1>
-                <p className="text-[10px] text-slate-500 -mt-0.5">NBA Player Similarity Search</p>
+                <p className="text-[10px] text-slate-500 -mt-0.5">CNN vs KNN player comparison · SMRTTECH 4AI3</p>
               </div>
             </div>
-            <a
-              href="#browse"
-              className="text-xs font-medium text-slate-400 hover:text-orange-400 transition-colors"
-            >
-              Browse All
+            <a href="#about" onClick={(e) => { e.preventDefault(); document.getElementById("about")?.scrollIntoView({ behavior: "smooth" }); }}
+               className="text-xs font-medium text-slate-400 hover:text-orange-400 transition-colors">
+              About the models
             </a>
           </div>
         </header>
 
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 sm:pt-24 pb-12">
-          <div className="text-center max-w-2xl mx-auto mb-10">
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 sm:pt-20 pb-10">
+          <div className="text-center max-w-2xl mx-auto mb-8">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/60 px-3 py-1 text-xs text-slate-400 mb-6 animate-fadeIn">
-              <span className="h-1.5 w-1.5 rounded-full bg-orange-500 animate-pulse" />
-              {players.length} players loaded
+              <span className={`h-1.5 w-1.5 rounded-full ${error ? "bg-red-500" : "bg-orange-500 animate-pulse"}`} />
+              {error && !players.length ? "model server offline" : `${players.length.toLocaleString()} players · 2 models loaded`}
             </div>
             <h2 className="font-display text-5xl sm:text-6xl font-bold tracking-tight leading-none mb-4 animate-fadeIn" style={{ animationDelay: "80ms" }}>
               <span className="typing-title">
                 Find Similar{" "}
-                <span className="bg-gradient-to-r from-orange-500 to-orange-300 bg-clip-text text-transparent">
-                  NBA Players
-                </span>
+                <span className="bg-gradient-to-r from-orange-500 to-orange-300 bg-clip-text text-transparent">NBA Players</span>
               </span>
             </h2>
             <p className="text-slate-400 text-base sm:text-lg leading-relaxed animate-fadeIn" style={{ animationDelay: "160ms" }}>
-              Search any player and discover who has the closest statistical profile.
-              Compare points, rebounds, assists, shooting, and physical traits.
+              Pick a player and see the 5 most similar players according to a deep-learning model (CNN) and a classic
+              one (KNN), then check both against a hidden clue neither model ever saw: BPM.
             </p>
           </div>
 
           <div className="flex justify-center animate-fadeIn" style={{ animationDelay: "240ms" }}>
-            <SearchBar onSelectPlayer={setSelectedPlayer} />
+            <SearchBar players={players} onSelectPlayer={(p) => select(p.id)} />
           </div>
-
-          {selectedPlayer && (
-            <div className="mt-10 max-w-4xl mx-auto animate-slideUp">
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur-sm overflow-hidden">
-                <div className="flex flex-col sm:flex-row items-center gap-5 bg-gradient-to-r from-orange-600/20 to-transparent px-6 py-5">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 text-lg font-black text-white">
-                    {selectedPlayer.teamAbbr}
-                  </div>
-                  <div className="flex-1 text-center sm:text-left">
-                    <h3 className="text-xl font-bold">{selectedPlayer.name}</h3>
-                    <p className="text-sm text-slate-400">
-                      {selectedPlayer.team} · {selectedPlayer.position} · #{selectedPlayer.number}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setBrowsePlayer(selectedPlayer)}
-                    className="rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 active:scale-95 transition-all"
-                  >
-                    View Profile
-                  </button>
-                </div>
-              </div>
+          {players.length > 0 && (
+            <div className="mt-4 flex flex-wrap justify-center gap-2 animate-fadeIn" style={{ animationDelay: "320ms" }}>
+              <span className="text-xs text-slate-500 self-center">Try:</span>
+              {SUGGESTED.filter((id) => byId.has(id)).map((id) => (
+                <button key={id} onClick={() => select(id)}
+                        className="rounded-full border border-slate-700 bg-slate-900/60 px-3 py-1 text-xs text-slate-300 hover:border-orange-500/60 hover:text-white transition-colors">
+                  {byId.get(id)!.name}
+                </button>
+              ))}
             </div>
+          )}
+          {error && (
+            <p className="mx-auto mt-6 max-w-xl rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-center text-sm text-red-200">{error}</p>
           )}
         </section>
 
-        <section id="browse" className="mx-auto max-w-6xl px-4 sm:px-6 pb-20">
-          <div className="flex items-baseline justify-between mb-5">
-            <h3 className="text-lg font-semibold">All Players</h3>
-            <span className="text-xs text-slate-500">{players.length} total</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {players.map((player, idx) => (
-              <button
-                key={player.id}
-                onClick={() => setBrowsePlayer(player)}
-                className="group flex items-center gap-3.5 rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3.5 text-left transition-all hover:border-orange-500/50 hover:bg-slate-800/60 hover:-translate-y-0.5 animate-fadeIn"
-                style={{ animationDelay: `${Math.min(idx * 30, 800)}ms` }}
-              >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-700 to-slate-800 text-xs font-bold text-slate-300 group-hover:from-orange-500/30 group-hover:to-orange-700/30 group-hover:text-orange-200 transition-all">
-                  {player.teamAbbr}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-white truncate group-hover:text-orange-300 transition-colors">
-                    {player.name}
-                  </p>
-                  <p className="text-xs text-slate-400">
-                    {player.team} · {player.position} · {player.ppg.toFixed(1)} PPG
-                  </p>
-                </div>
-                <span className="text-xs text-slate-500 group-hover:text-orange-400 transition-colors shrink-0">
-                  {formatHeight(player.heightInches)}
-                </span>
-              </button>
-            ))}
-          </div>
+        <section id="results" className="mx-auto max-w-6xl px-4 sm:px-6 pb-16 scroll-mt-20">
+          {data ? (
+            <Comparison data={data} cnnModel={cnnModel} onCnnModel={setCnnModel} onSelectPlayer={select} loading={loading} />
+          ) : (
+            selected && loading && <p className="text-center text-sm text-slate-400">Running both models...</p>
+          )}
         </section>
-      </div>
 
-      {displayPlayer && (
-        <PlayerDetail
-          player={displayPlayer}
-          onClose={() => {
-            setBrowsePlayer(null);
-            setSelectedPlayer(null);
-          }}
-          onSelectPlayer={(p) => setBrowsePlayer(p)}
-        />
-      )}
+        {about && <AboutModels about={about} />}
+      </div>
     </div>
   );
 }
